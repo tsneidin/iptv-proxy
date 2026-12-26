@@ -16,25 +16,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version: '1.25.x'
           cache: false
       - run: go test -mod=vendor -count=1 ./...
       - name: Build and smoke test
         run: |
-          docker build -t proxy:test .
+          docker build --platform linux/amd64 --provenance=false -t proxy:test .
           docker run --rm proxy:test --help
           docker save proxy:test -o /tmp/proxy.tar
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: github.event_name != 'pull_request'
         with:
           name: tested-image
           path: /tmp/proxy.tar
-          retention-days: 1
+          retention-days: 14
       - name: Check upstream for changes
         if: github.event_name == 'schedule'
         run: |
@@ -53,10 +53,10 @@ jobs:
       packages: write
       contents: read
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: tested-image
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -74,5 +74,5 @@ jobs:
           fi
           for tag in "${tags[@]}"; do
             docker tag proxy:test "$image:$tag"
-            docker push "$image:$tag"
+            docker push --platform linux/amd64 "$image:$tag"
           done
