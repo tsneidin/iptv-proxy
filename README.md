@@ -18,14 +18,14 @@ when switching to this image or it will hide the image binary.
 ## Upstream review
 
 Both changes passed their combined fixture tests with the login patch on Go 1.25.14.
-Neither is included in this release.
+Both are included in this fork.
 
 * [PR 2](https://github.com/WireshJ/iptv-proxy/pull/2) at 09f3933 accepts numeric
-  and quoted stream category IDs for live and VOD listings. Recommended for the
-  next compatibility release. It does not change login or category list decoding.
+  and quoted stream category IDs for live and VOD listings.
+  It does not change login or category list decoding.
 * [PR 1](https://github.com/WireshJ/iptv-proxy/pull/1) at 8155b6f preserves the
   EPG response envelope, adds timeshift routes and normalizes range headers.
-  Test with a catch-up enabled provider and player before adopting. Check
+  Test with a catch-up enabled provider and player before relying on playback. Check
   client compatibility with the changed envelope and the 16 MiB response limit.
 
 ## Upstream documentation
