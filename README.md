@@ -1,4 +1,35 @@
-# 📡 IPTV Proxy
+# IPTV Proxy
+
+This fork accepts numeric and quoted Xtream user_info.active_cons values.
+The regression tests use synthetic data. Never commit provider credentials or playlists.
+
+## Docker builds
+
+Use `ghcr.io/tsneidin/iptv-proxy:latest` for Linux amd64. Pull requests run tests
+and a Docker smoke test without publishing. Pushes to master, manual master runs
+and Monday rebuilds publish the tested image. Pin a build-RUN_ID-ATTEMPT tag
+or digest for rollback. A maintainer creates a vMAJOR.MINOR.PATCH Git tag to
+publish that version and move stable. Weekly runs compare upstream master
+with UPSTREAM_REVISION. Review and update this file when integrating changes.
+
+Keep a writable /tmp for playlist caching. Remove any local executable override
+when switching to this image or it will hide the image binary.
+
+## Upstream review
+
+Both changes passed their combined fixture tests with the login patch on Go 1.25.14.
+Neither is included in this release.
+
+* [PR 2](https://github.com/WireshJ/iptv-proxy/pull/2) at 09f3933 accepts numeric
+  and quoted stream category IDs for live and VOD listings. Recommended for the
+  next compatibility release. It does not change login or category list decoding.
+* [PR 1](https://github.com/WireshJ/iptv-proxy/pull/1) at 8155b6f preserves the
+  EPG response envelope, adds timeshift routes and normalizes range headers.
+  Test with a catch-up enabled provider and player before adopting. Check
+  client compatibility with the changed envelope and the 16 MiB response limit.
+
+## Upstream documentation
+
 
 A self-hosted reverse proxy for IPTV M3U playlists and Xtream Codes API. Expose your IPTV provider behind your own credentials and hostname, with optional VPN routing via Gluetun.
 
@@ -63,7 +94,7 @@ docker run -d \
   -e USER=myuser \
   -e PASSWORD=mypassword \
   -e GIN_MODE=release \
-  ghcr.io/wireshj/iptv-proxy:latest
+  ghcr.io/tsneidin/iptv-proxy:latest
 ```
 
 **Port:** `8080`

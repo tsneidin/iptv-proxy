@@ -1,58 +1,78 @@
-name: Build & Push Docker Image
-
+name: Test and publish Docker image
 on:
   push:
-    branches:
-      - master
-    tags:
-      - "v*.*.*"
-      - "[0-9]*.[0-9]*.[0-9]*"
-    paths-ignore:
-      - "**.md"
-      - "traefik/**"
-      - ".gitignore"
-      - ".goreleaser.yaml"
+    branches: [master]
+    tags: ['v*.*.*']
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 9 * * 1'
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-    name: Build and push image
+  test:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 15
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - run: go test -mod=vendor -count=1 ./...
+      - name: Build and smoke test
+        run: |
+          docker build -t proxy:test .
+          docker run --rm proxy:test --help
+          docker save proxy:test -o /tmp/proxy.tar
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: tested-image
+          path: /tmp/proxy.tar
+          retention-days: 1
+      - name: Check upstream for changes
+        if: github.event_name == 'schedule'
+        run: |
+          remote=$(git ls-remote --exit-code https://github.com/WireshJ/iptv-proxy.git refs/heads/master | cut -f1)
+          echo "Upstream revision $remote" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$remote" != "$(cat UPSTREAM_REVISION)" ]; then
+            echo "::warning::Upstream changed. Review before merging."
+          fi
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+  publish:
+    needs: test
+    if: github.repository == 'tsneidin/iptv-proxy' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-image
+      - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.CR_PAT }}
-
-      - name: Extract metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ghcr.io/wireshj/iptv-proxy
-          tags: |
-            type=raw,value=latest,enable=${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || startsWith(github.ref, 'refs/tags/') }}
-            type=ref,event=tag
-            type=sha,format=short
-
-      - name: Build and push image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: Dockerfile
-          platforms: ${{ startsWith(github.ref, 'refs/tags/') && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish tested image
+        run: |
+          set -euo pipefail
+          docker load -i proxy.tar
+          image=ghcr.io/tsneidin/iptv-proxy
+          tags=("sha-$GITHUB_SHA" "build-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT")
+          if [[ "$GITHUB_REF" == refs/heads/master ]]; then
+            tags+=(latest)
+          elif [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            tags+=("$GITHUB_REF_NAME" stable)
+          fi
+          for tag in "${tags[@]}"; do
+            docker tag proxy:test "$image:$tag"
+            docker push "$image:$tag"
+          done
