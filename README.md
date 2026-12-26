@@ -35,8 +35,8 @@ A self-hosted reverse proxy for IPTV M3U playlists and Xtream Codes API. Expose 
 
 ![Go](https://img.shields.io/badge/Go-1.25+-00ADD8?logo=go&logoColor=white)
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
-![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fwireshj%2Fiptv--proxy-blue?logo=docker)
-[![Release](https://img.shields.io/github/v/release/WireshJ/iptv-proxy)](https://github.com/WireshJ/iptv-proxy/releases/latest)
+![Docker](https://img.shields.io/badge/docker-ghcr.io%2Ftsneidin%2Fiptv--proxy-blue?logo=docker)
+[![Docker builds](https://github.com/tsneidin/iptv-proxy/actions/workflows/docker-image.yml/badge.svg)](https://github.com/tsneidin/iptv-proxy/actions/workflows/docker-image.yml)
 
 ---
 
@@ -242,7 +242,7 @@ Further developed by [WireshJ](https://github.com/WireshJ):
 - Upgraded to Go 1.25, removed all deprecated APIs (`ioutil`, `satori/go.uuid`, `mitchellh/go-homedir`)
 - Context-aware HTTP streaming — streams cancel cleanly when a client disconnects
 - Shared HTTP client with connection pooling for better performance
-- Multi-platform Docker image (`linux/amd64`, `linux/arm64`) published to GHCR via Go cross-compilation
+- Docker image (`linux/amd64`) published to GHCR via Go cross-compilation
 - Fully automated CI/CD with GitHub Actions — supports semver and CalVer tags
 - Updated Traefik setup to v3 with Let's Encrypt support
 - Removed dead code (`pkg/utils/`) and broken test stubs
