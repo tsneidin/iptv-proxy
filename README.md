@@ -10,12 +10,21 @@ The regression tests use synthetic data. Never commit provider credentials or pl
 
 ## Docker builds
 
-Use `ghcr.io/tsneidin/iptv-proxy:latest` for Linux amd64. Pull requests run tests
-and a Docker smoke test without publishing. Pushes to master, manual master runs
-and Monday rebuilds publish the tested image. Pin a build-RUN_ID-ATTEMPT tag
-or digest for rollback. A maintainer creates a vMAJOR.MINOR.PATCH Git tag to
-publish that version and move stable. Weekly runs compare upstream master
-with UPSTREAM_REVISION. Review and update this file when integrating changes.
+Use `ghcr.io/tsneidin/iptv-proxy:latest` for Linux amd64. Master pushes that
+change application code, vendored dependencies, Go module files or Docker inputs
+test and publish the image. Pull requests with those changes run a smoke build
+without publishing. Manual validation runs Go tests only. Documentation, workflow
+edits and test-only changes do not republish the image. Pin a build-RUN_ID-ATTEMPT
+tag or digest for rollback. A vMAJOR.MINOR.PATCH tag promotes the existing image
+for the last build-input commit to the version tag and stable without rebuilding.
+
+Every Monday at 09:17 UTC, [Weekly upstream checks](https://github.com/tsneidin/iptv-proxy/actions/workflows/check-updates.yml)
+compares WireshJ master, the latest stable Kludgarr tag and Kludgarr HEAD.
+Review warnings in the Actions summary. The check never merges or publishes.
+After reviewing parent changes, record the integrated commit in UPSTREAM_REVISION.
+For a library upgrade, update go.mod, go.sum, the vendored copy and KLUDGARR_REVISION
+(the commit behind the selected tag). The next qualifying master push publishes
+the tested changes. The check can also run manually.
 
 Keep a writable /tmp for playlist caching. Remove any local executable override
 when switching to this image or it will hide the image binary.

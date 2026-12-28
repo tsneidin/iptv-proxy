@@ -2,11 +2,32 @@ name: Test and publish Docker image
 on:
   push:
     branches: [master]
-    tags: ['v*.*.*']
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'go.mod'
+      - 'go.sum'
+      - 'main.go'
+      - 'cmd/**'
+      - 'pkg/**'
+      - 'vendor/**'
+      - '!**/*.md'
+      - '!**/*_test.go'
+      - '!**/testdata/**'
   pull_request:
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'go.mod'
+      - 'go.sum'
+      - 'main.go'
+      - 'cmd/**'
+      - 'pkg/**'
+      - 'vendor/**'
+      - '!**/*.md'
+      - '!**/*_test.go'
+      - '!**/testdata/**'
   workflow_dispatch:
-  schedule:
-    - cron: '17 9 * * 1'
 
 permissions:
   contents: read
@@ -25,28 +46,21 @@ jobs:
           cache: false
       - run: go test -mod=vendor -count=1 ./...
       - name: Build and smoke test
+        if: github.event_name != 'workflow_dispatch'
         run: |
           docker build --platform linux/amd64 --provenance=false -t proxy:test .
           docker run --rm proxy:test --help
           docker save proxy:test -o /tmp/proxy.tar
       - uses: actions/upload-artifact@v6
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'push'
         with:
           name: tested-image
           path: /tmp/proxy.tar
           retention-days: 14
-      - name: Check upstream for changes
-        if: github.event_name == 'schedule'
-        run: |
-          remote=$(git ls-remote --exit-code https://github.com/WireshJ/iptv-proxy.git refs/heads/master | cut -f1)
-          echo "Upstream revision $remote" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$remote" != "$(cat UPSTREAM_REVISION)" ]; then
-            echo "::warning::Upstream changed. Review before merging."
-          fi
 
   publish:
     needs: test
-    if: github.repository == 'tsneidin/iptv-proxy' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/v'))
+    if: github.repository == 'tsneidin/iptv-proxy' && github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -67,11 +81,7 @@ jobs:
           docker load -i proxy.tar
           image=ghcr.io/tsneidin/iptv-proxy
           tags=("sha-$GITHUB_SHA" "build-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT")
-          if [[ "$GITHUB_REF" == refs/heads/master ]]; then
-            tags+=(latest)
-          elif [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            tags+=("$GITHUB_REF_NAME" stable)
-          fi
+          tags+=(latest)
           for tag in "${tags[@]}"; do
             docker tag proxy:test "$image:$tag"
             docker push --platform linux/amd64 "$image:$tag"

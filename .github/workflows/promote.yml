@@ -1,0 +1,34 @@
+name: Promote a tested Docker image
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+  packages: write
+jobs:
+  promote:
+    if: github.repository == 'tsneidin/iptv-proxy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Reuse the last tested build for this revision
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git merge-base --is-ancestor HEAD origin/master
+          sha=$(git rev-list --first-parent -1 HEAD -- Dockerfile .dockerignore go.mod go.sum main.go cmd pkg vendor ':(exclude,glob)**/*.md' ':(exclude,glob)**/*_test.go' ':(exclude,glob)**/testdata/**')
+          image=ghcr.io/tsneidin/iptv-proxy
+          docker pull "$image:sha-$sha"
+          for tag in "$GITHUB_REF_NAME" stable; do
+            docker tag "$image:sha-$sha" "$image:$tag"
+            docker push --platform linux/amd64 "$image:$tag"
+          done
