@@ -5,9 +5,9 @@ require (
 	github.com/gin-gonic/gin v1.12.0
 	github.com/google/uuid v1.6.0
 	github.com/jamesnetherton/m3u v0.4.0
+	github.com/kludgarr/go.xtream-codes v0.1.2
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/viper v1.21.0
-	github.com/tellytv/go.xtream-codes v0.0.0-20220204001149-59925bc76764
 )
 
 require (
@@ -52,4 +52,4 @@ require (
 	google.golang.org/protobuf v1.36.10 // indirect
 )
 
-go 1.25.0
+go 1.26.0

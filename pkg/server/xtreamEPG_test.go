@@ -26,18 +26,18 @@ func TestXtreamEPGHTTPResponse(t *testing.T) {
 		{"provider-invalid-json", "", http.StatusBadGateway, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			previousClient := http.DefaultClient
-			t.Cleanup(func() { http.DefaultClient = previousClient })
-			http.DefaultClient = &http.Client{Transport: epgFixtureTransport(func(r *http.Request) (*http.Response, error) {
+			previousTransport := http.DefaultTransport
+			t.Cleanup(func() { http.DefaultTransport = previousTransport })
+			http.DefaultTransport = epgFixtureTransport(func(r *http.Request) (*http.Response, error) {
 				if r.URL.Host != "provider.invalid" {
 					t.Fatal("unexpected destination")
 				}
 				body := tc.providerBody
 				if r.URL.Query().Get("action") == "" {
-					body = `{"user_info":{"auth":1},"server_info":{}}`
+					body = `{"user_info":{"auth":1,"username":"fixture-user"},"server_info":{}}`
 				}
 				return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)), Header: make(http.Header)}, nil
-			})}
+			})
 			server := &Config{ProxyConfig: &config.ProxyConfig{
 				XtreamBaseURL: "http://provider.invalid", XtreamUser: "fixture-user", XtreamPassword: "fixture-password",
 			}}

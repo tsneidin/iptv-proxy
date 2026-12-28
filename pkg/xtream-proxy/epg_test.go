@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/WireshJ/iptv-proxy/pkg/config"
-	xtream "github.com/tellytv/go.xtream-codes"
+	xtream "github.com/kludgarr/go.xtream-codes"
 )
 
 type epgTransport func(*http.Request) (*http.Response, error)

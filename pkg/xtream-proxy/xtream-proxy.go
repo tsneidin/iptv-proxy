@@ -26,7 +26,7 @@ import (
 	"strconv"
 
 	"github.com/WireshJ/iptv-proxy/pkg/config"
-	xtream "github.com/tellytv/go.xtream-codes"
+	xtream "github.com/kludgarr/go.xtream-codes"
 )
 
 const (
@@ -49,11 +49,14 @@ type Client struct {
 
 // New new xtream client
 func New(user, password, baseURL, userAgent string) (*Client, error) {
-	cli, err := xtream.NewClientWithUserAgent(context.Background(), user, password, baseURL, userAgent)
+	// Preserve the existing login header. Forward the player agent only after authentication.
+	const loginAgent = "go.xstream-codes (Go-http-client/1.1)"
+	cli, err := xtream.NewClientWithUserAgent(context.Background(), user, password, baseURL, loginAgent)
 	if err != nil {
 		return nil, err
 	}
 
+	cli.UserAgent = userAgent
 	return &Client{cli}, nil
 }
 
@@ -80,10 +83,10 @@ func (c *Client) login(proxyUser, proxyPassword, proxyURL string, proxyPort int,
 		},
 		ServerInfo: xtream.ServerInfo{
 			URL:          proxyURL,
-			Port:         xtream.FlexInt(proxyPort),
-			HTTPSPort:    xtream.FlexInt(proxyPort),
+			Port:         xtream.NewFlexInt(int64(proxyPort)),
+			HTTPSPort:    xtream.NewFlexInt(int64(proxyPort)),
 			Protocol:     protocol,
-			RTMPPort:     xtream.FlexInt(proxyPort),
+			RTMPPort:     xtream.NewFlexInt(int64(proxyPort)),
 			Timezone:     c.ServerInfo.Timezone,
 			TimestampNow: c.ServerInfo.TimestampNow,
 			TimeNow:      c.ServerInfo.TimeNow,

@@ -1,6 +1,11 @@
 # IPTV Proxy
 
-This fork accepts numeric and quoted Xtream user_info.active_cons values.
+This fork uses [Kludgarr go.xtream-codes v0.1.2](https://github.com/kludgarr/go.xtream-codes/tree/v0.1.2)
+for Xtream API responses and keeps the M3U parser separate. The proxy preserves
+its original login User-Agent and forwards the player's User-Agent for subsequent
+requests. The library accepts quoted and numeric IDs, ratings and counts.
+Malformed integer fields decode to zero. A zero count alone does not prove that
+a provider supplied a valid count.
 The regression tests use synthetic data. Never commit provider credentials or playlists.
 
 ## Docker builds
@@ -33,7 +38,7 @@ Both are included in this fork.
 
 A self-hosted reverse proxy for IPTV M3U playlists and Xtream Codes API. Expose your IPTV provider behind your own credentials and hostname, with optional VPN routing via Gluetun.
 
-![Go](https://img.shields.io/badge/Go-1.25+-00ADD8?logo=go&logoColor=white)
+![Go](https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go&logoColor=white)
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
 ![Docker](https://img.shields.io/badge/docker-ghcr.io%2Ftsneidin%2Fiptv--proxy-blue?logo=docker)
 [![Docker builds](https://github.com/tsneidin/iptv-proxy/actions/workflows/docker-image.yml/badge.svg)](https://github.com/tsneidin/iptv-proxy/actions/workflows/docker-image.yml)
@@ -75,7 +80,7 @@ A self-hosted reverse proxy for IPTV M3U playlists and Xtream Codes API. Expose 
 | Requirement | Notes |
 |-------------|-------|
 | Docker | For the recommended container setup |
-| Go 1.25+ | Only for manual/binary builds |
+| Go 1.26+ | Only for manual/binary builds |
 | IPTV provider | M3U URL or Xtream Codes credentials |
 
 ---
@@ -239,7 +244,7 @@ Extended by [incmve](https://github.com/incmve) — [incmve/iptv-proxy](https://
 - Gluetun VPN integration
 
 Further developed by [WireshJ](https://github.com/WireshJ):
-- Upgraded to Go 1.25, removed all deprecated APIs (`ioutil`, `satori/go.uuid`, `mitchellh/go-homedir`)
+- Upgraded to Go 1.26, removed all deprecated APIs (`ioutil`, `satori/go.uuid`, `mitchellh/go-homedir`)
 - Context-aware HTTP streaming — streams cancel cleanly when a client disconnects
 - Shared HTTP client with connection pooling for better performance
 - Docker image (`linux/amd64`) published to GHCR via Go cross-compilation
@@ -251,5 +256,5 @@ Further developed by [WireshJ](https://github.com/WireshJ):
 **Powered by:**
 - [gin](https://github.com/gin-gonic/gin)
 - [cobra](https://github.com/spf13/cobra)
-- [go.xtream-codes](https://github.com/tellytv/go.xtream-codes)
+- [go.xtream-codes](https://github.com/kludgarr/go.xtream-codes)
 - [gluetun](https://github.com/qdm12/gluetun)
